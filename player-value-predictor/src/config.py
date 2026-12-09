@@ -7,6 +7,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = os.environ.get("TM_DB", "/mnt/data/datasets/transfermarkt/transfermarkt-datasets.duckdb")
 TRAINING_TABLE = ROOT / "data" / "training_table.parquet"
 
+# Serving loads the checksummed release copy; training still writes artifacts/phase2b.
+SERVING_ARTIFACT_DIR = ROOT / "artifacts" / "release"
+
 TOP5 = ["GB1", "ES1", "IT1", "L1", "FR1"]    # Premier League, LaLiga, Serie A, Bundesliga, Ligue 1
 WINDOW_DAYS = 365                             # stats come from this many days BEFORE the valuation
 MIN_MINUTES = 450                             # about five full matches

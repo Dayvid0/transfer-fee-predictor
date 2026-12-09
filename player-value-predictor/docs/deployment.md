@@ -83,19 +83,29 @@ Render account access; they are not completed by writing this file.
 and does not support persistent disks, so a SQLite daily Groq-call counter would
 reset on restart/spindown. The free deployment serves the tested, grounded local
 explanations with no provider cost or key. Optional live Groq remains deferred
-as requested. To enable it later, use a persistent usage store and a reviewed
+by user decision ([ADR-0003](adr/0003-live-groq-faithfulness-deferred.md)).
+To enable it later, use a persistent usage store and a reviewed
 budget, then complete the live-provider faithfulness check.
 
 Render Free may sleep after inactivity and cold-start on the next request.
 Shared free-instance hours and other provider limits still apply. See
 [Render Free](https://render.com/docs/free) for current limits.
 
-The server does not blindly trust forwarded IP headers. With an unconfigured
-reverse proxy, requests from its peer share a conservative 60-per-minute bucket.
-That avoids spoofing but may rate-limit multiple users together. Configure
-verified trusted-proxy ranges/shared rate limiting before heavier public usage;
-never set unrestricted proxy trust just to bypass the limiter. Health/docs are
-exempt. No authentication/accounts are part of this portfolio MVP.
+The server does not blindly trust forwarded IP headers by default: with proxy trust
+off, requests from a reverse-proxy peer share a conservative 60-per-minute bucket.
+For a known deployment proxy, set `PVP_TRUST_PROXY_HEADERS=true` and
+`PVP_TRUSTED_PROXY_COUNT` to the number of rightmost `X-Forwarded-For` entries written
+by trusted proxies to discard (see [ADR-0002](adr/0002-opt-in-trusted-proxy-rate-limiting.md)).
+Malformed or too-short chains fall back to the socket peer. Never enable proxy trust
+where direct origin access is possible. Health/docs are exempt. No
+authentication/accounts are part of this portfolio MVP.
+
+### Remaining Render checklist (not done by writing this file)
+
+- [ ] Create/link the Render service from this Blueprint with account access.
+- [ ] Confirm the build passes CI and `/health` returns 200 on the public URL.
+- [ ] Set `PVP_TRUST_PROXY_HEADERS=true` (the Blueprint does) and block direct origin access.
+- [ ] Smoke-test `/predict`, `/players/search`, and one player estimate publicly.
 
 ## Rollback
 

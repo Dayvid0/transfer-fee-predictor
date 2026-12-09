@@ -95,7 +95,9 @@ The request limiter covers prediction and search, including invalid requests.
 It is bounded in memory, per worker, and returns 429 with `Retry-After: 60`.
 Health and documentation remain accessible. Use **one worker** with
 `--no-proxy-headers` locally; the app uses the actual peer IP and does not inspect
-forwarded headers. Trusted proxy configuration and shared multi-worker limits
+forwarded headers unless `PVP_TRUST_PROXY_HEADERS=true` is explicitly configured
+for a known deployment proxy ([ADR-0002](adr/0002-opt-in-trusted-proxy-rate-limiting.md)).
+Trusted proxy configuration and shared multi-worker limits
 belong to deployment, not arbitrary client headers. Request-limit state resets
 on restart; the daily provider cap does not.
 
@@ -117,7 +119,8 @@ It uses six synthetic profiles with the saved value model, checks both approved
 wordings, rejects four deliberately unfaithful responses per profile, and saves
 examples for review. It does not load training/test rows or call Groq.
 
-A live Groq faithfulness review was explicitly deferred by the user. The
+A live Groq faithfulness review was explicitly deferred by the user
+(see [ADR-0003](adr/0003-live-groq-faithfulness-deferred.md)). The
 integration is implemented and mocked; live model availability, output acceptance
 rate, response latency and a human review of real Groq responses remain untested.
 When credentials are configured later, review a small set of examples, verify

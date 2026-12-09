@@ -167,3 +167,27 @@ def test_fit_does_not_materialize_invalid_test_rows(tmp_path):
     output = tmp_path / 'artifacts'
     train.freeze_artifacts(parquet(tmp_path, table), output, specs=[RIDGE], progress=None)
     assert json.loads((output / 'development_metrics.json').read_text())['test_status'] == 'closed'
+
+
+def test_added_serving_module_hashes_are_verified(tmp_path, monkeypatch):
+    source_dir = tmp_path / 'src'
+    source_dir.mkdir()
+    original = Path(train.__file__).parent
+    for name in train.SOURCE_MODULES:
+        (source_dir / name).write_bytes((original / name).read_bytes())
+    monkeypatch.setattr(train, '__file__', str(source_dir / 'train.py'))
+    output = tmp_path / 'artifacts'
+    train.freeze_artifacts(parquet(tmp_path, sample_table()), output, specs=[RIDGE], progress=None)
+    metadata = json.loads((output / 'selection.json').read_text())
+    assert set(metadata['source_hashes']) == set(train.SOURCE_MODULES)
+    (source_dir / 'api.py').write_text('# changed serving source\n')
+    with pytest.raises(ValueError, match='api.py'):
+        train.load_bundle(output)
+
+
+def test_python_version_mismatch_is_rejected(tmp_path, monkeypatch):
+    output = tmp_path / 'artifacts'
+    train.freeze_artifacts(parquet(tmp_path, sample_table()), output, specs=[RIDGE], progress=None)
+    monkeypatch.setattr(train.platform, 'python_version', lambda: '0.0.0')
+    with pytest.raises(ValueError, match='Python version mismatch'):
+        train.load_bundle(output)

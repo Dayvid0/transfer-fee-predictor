@@ -6,6 +6,7 @@ facts only. No training, test evaluation or raw database access takes place.
 """
 from contextlib import asynccontextmanager
 from datetime import date
+import ipaddress
 import json
 import logging
 import math
@@ -30,9 +31,41 @@ from schemas import (
     ErrorResponse, HealthResponse, ModelContext, PlayerEstimateResponse,
     PlayerSummary, PredictionRequest, PredictionResponse, SearchResponse,
 )
-from train import ARTIFACT_DIR, digest, load_bundle, predict_values, prediction_range
+from config import SERVING_ARTIFACT_DIR
+from train import digest, load_bundle, predict_values, prediction_range
 
 LOGGER = logging.getLogger('player_value.api')
+
+
+def trusted_proxy_hops():
+    """Opt-in X-Forwarded-For trust: None is off; otherwise hops to discard from the right."""
+    enabled = os.environ.get('PVP_TRUST_PROXY_HEADERS', 'false').strip().lower()
+    if enabled not in ('true', 'false'):
+        raise ValueError('PVP_TRUST_PROXY_HEADERS must be true or false')
+    if enabled == 'false':
+        return None
+    try:
+        hops = int(os.environ.get('PVP_TRUSTED_PROXY_COUNT', '0'))
+    except ValueError as exc:
+        raise ValueError('PVP_TRUSTED_PROXY_COUNT must be an integer from 0 through 10') from exc
+    if not 0 <= hops <= 10:
+        raise ValueError('PVP_TRUSTED_PROXY_COUNT must be an integer from 0 through 10')
+    return hops
+
+
+def rate_limit_key(request, proxy_hops=None):
+    """Use the socket peer unless forwarding is explicitly trusted and well-formed."""
+    peer = request.client.host if request.client else 'unknown'
+    if proxy_hops is None:
+        return peer
+    addresses = [part.strip() for part in request.headers.get('x-forwarded-for', '').split(',') if part.strip()]
+    if len(addresses) <= proxy_hops:
+        return peer
+    try:
+        parsed = [str(ipaddress.ip_address(address)) for address in addresses]
+    except ValueError:
+        return peer
+    return parsed[-1 - proxy_hops]
 
 
 def normalize_name(text):
@@ -168,9 +201,10 @@ def error_response(status, code, message, details=None, headers=None):
 
 
 def create_app(artifact_dir=None, service_loader=None, explanation_engine=None, rate_limiter=None):
-    artifact_dir = Path(artifact_dir or os.environ.get('PVP_ARTIFACT_DIR', ARTIFACT_DIR))
+    artifact_dir = Path(artifact_dir or os.environ.get('PVP_ARTIFACT_DIR', SERVING_ARTIFACT_DIR))
     loader = service_loader or PredictionService.load
     limiter = rate_limiter or RateLimiter(positive_env('PVP_RATE_LIMIT_PER_MINUTE', 60, 1000))
+    proxy_hops = trusted_proxy_hops()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -200,9 +234,8 @@ def create_app(artifact_dir=None, service_loader=None, explanation_engine=None, 
     async def enforce_rate_limit(request, call_next):
         protected = request.url.path == '/predict' or request.url.path.startswith('/players/')
         if protected:
-            # Do not read forwarded headers here. Run Uvicorn with
-            # --no-proxy-headers unless a trusted proxy is explicitly configured.
-            address = request.client.host if request.client else 'unknown'
+            # X-Forwarded-For is ignored unless explicitly enabled at startup.
+            address = rate_limit_key(request, proxy_hops)
             if not limiter.allow(address):
                 return error_response(429, 'rate_limited', 'Too many requests; try again in a minute.',
                                       headers={'Retry-After': '60'})

@@ -15,5 +15,11 @@ services:
         value: "false"
       - key: PVP_RATE_LIMIT_PER_MINUTE
         value: "60"
+      # Render's public proxy supplies the client address in X-Forwarded-For.
+      # Keep direct origin access disabled; malformed chains use the socket peer.
+      - key: PVP_TRUST_PROXY_HEADERS
+        value: "true"
+      - key: PVP_TRUSTED_PROXY_COUNT
+        value: "0"
       - key: PVP_ARTIFACT_DIR
         value: /app/artifacts/release

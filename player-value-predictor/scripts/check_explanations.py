@@ -16,7 +16,8 @@ import api
 from explain import compute_factors, make_facts, validate_wording
 from llm import ExplanationEngine
 from schemas import PredictionRequest
-from train import ARTIFACT_DIR, predict_values
+from config import SERVING_ARTIFACT_DIR
+from train import predict_values
 
 
 def wording(facts, variant):
@@ -24,7 +25,7 @@ def wording(facts, variant):
                                    for fact in facts['facts']]}, ensure_ascii=False)
 
 
-def review(output, artifact_dir=ARTIFACT_DIR):
+def review(output, artifact_dir=SERVING_ARTIFACT_DIR):
     service=api.PredictionService.load(artifact_dir)
     profiles=[
         ('young_attacker', {'age_years':19,'position_group':'ATT','goals_365':18}),
@@ -80,6 +81,6 @@ def review(output, artifact_dir=ARTIFACT_DIR):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
-    parser.add_argument('--artifacts',type=Path,default=ARTIFACT_DIR)
+    parser.add_argument('--artifacts',type=Path,default=SERVING_ARTIFACT_DIR)
     args=parser.parse_args()
     review(args.output,args.artifacts)
