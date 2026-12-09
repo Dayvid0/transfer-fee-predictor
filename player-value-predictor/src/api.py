@@ -16,6 +16,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Annotated
 import unicodedata
+import uuid
 
 import duckdb
 from fastapi import Depends, FastAPI, HTTPException, Path as PathParam, Query, Request
@@ -35,6 +36,14 @@ from config import SERVING_ARTIFACT_DIR
 from train import digest, load_bundle, predict_values, prediction_range
 
 LOGGER = logging.getLogger('player_value.api')
+
+# Baseline response headers on every response (see docs/api.md). No CORS
+# headers are emitted: cross-origin browser use is not enabled.
+SECURITY_HEADERS = {
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'X-Frame-Options': 'DENY',
+}
 
 
 def trusted_proxy_hops():
@@ -232,19 +241,26 @@ def create_app(artifact_dir=None, service_loader=None, explanation_engine=None, 
 
     @app.middleware('http')
     async def enforce_rate_limit(request, call_next):
+        # Correlation ID: echo a caller-supplied one, otherwise mint a new one.
+        request_id = request.headers.get('x-request-id') or uuid.uuid4().hex
+        request.state.request_id = request_id
         protected = request.url.path == '/predict' or request.url.path.startswith('/players/')
         if protected:
             # X-Forwarded-For is ignored unless explicitly enabled at startup.
             address = rate_limit_key(request, proxy_hops)
             if not limiter.allow(address):
                 return error_response(429, 'rate_limited', 'Too many requests; try again in a minute.',
-                                      headers={'Retry-After': '60'})
+                                      headers={'Retry-After': '60', 'X-Request-ID': request_id,
+                                               **SECURITY_HEADERS})
         started = time.monotonic()
         response = await call_next(request)
+        response.headers['X-Request-ID'] = request_id
+        for name, value in SECURITY_HEADERS.items():
+            response.headers[name] = value
         route = request.scope.get('route')
         LOGGER.info('request_completed', extra={
             'method': request.method, 'route': getattr(route, 'path', 'unmatched'),
-            'status': response.status_code,
+            'status': response.status_code, 'request_id': request_id,
             'duration_ms': round((time.monotonic() - started) * 1000, 2),
         })
         return response
@@ -257,8 +273,13 @@ def create_app(artifact_dir=None, service_loader=None, explanation_engine=None, 
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request, exc):
-        detail = exc.detail if isinstance(exc.detail, dict) else {'code': 'http_error', 'message': str(exc.detail)}
-        return error_response(exc.status_code, detail['code'], detail['message'], headers=exc.headers)
+        if isinstance(exc.detail, dict):
+            code, message = exc.detail['code'], exc.detail['message']
+        elif exc.status_code == 404:
+            code, message = 'not_found', 'The requested resource was not found.'
+        else:
+            code, message = 'http_error', str(exc.detail)
+        return error_response(exc.status_code, code, message, headers=exc.headers)
 
     @app.exception_handler(Exception)
     async def unexpected_error(request, exc):
@@ -278,14 +299,27 @@ def create_app(artifact_dir=None, service_loader=None, explanation_engine=None, 
     def root():
         return RedirectResponse(url='/docs')
 
-    @app.get('/health', response_model=HealthResponse, responses={503: {'model': HealthResponse}})
-    def health(request: Request):
+    def health_payload(request: Request):
         service = getattr(request.app.state, 'service', None)
         if service is None:
             result = HealthResponse(status='unavailable', model_loaded=False, lookup_loaded=False, players=0)
             return JSONResponse(status_code=503, content=result.model_dump(mode='json'))
         return HealthResponse(status='ok', model_loaded=True, lookup_loaded=True, players=service.player_count,
                               model=service.model_context, lookup_as_of=service.lookup_as_of)
+
+    @app.get('/health', response_model=HealthResponse, responses={503: {'model': HealthResponse}})
+    def health(request: Request):
+        return health_payload(request)
+
+    # Liveness: the process is up, regardless of model load state.
+    @app.get('/livez', include_in_schema=False)
+    def livez():
+        return {'status': 'ok'}
+
+    # Readiness: the frozen model and lookup are loaded and serving.
+    @app.get('/ready', include_in_schema=False)
+    def ready(request: Request):
+        return health_payload(request)
 
     @app.post('/predict', response_model=PredictionResponse, responses=errors)
     def predict(profile: PredictionRequest, service: Service, request: Request,

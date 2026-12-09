@@ -25,7 +25,9 @@ reload or refit it. Use the same Python environment as training.
 
 | Method and path | Purpose | Success |
 |---|---|---|
-| `GET /health` | Model and lookup readiness, dates, player count | 200 |
+| `GET /health` | Model and lookup readiness, dates, player count (same payload as `/ready`) | 200 |
+| `GET /livez` | Liveness: process up, regardless of model load state (not in OpenAPI) | 200 |
+| `GET /ready` | Readiness: frozen model and lookup loaded (not in OpenAPI) | 200 |
 | `POST /predict` | Estimate from a supplied profile | 200 |
 | `GET /players/search?q=...` | Search historical player names | 200 |
 | `GET /players/{player_id}/estimate` | Estimate using a saved historical profile | 200 |
@@ -34,6 +36,15 @@ reload or refit it. Use the same Python environment as training.
 warm-up prediction fails. Prediction and search endpoints then return a safe
 503 error, while documentation remains available. Diagnostics stay in server
 logs rather than exposing local paths in responses.
+
+Every response carries `X-Request-ID` (echoed when the caller supplies one,
+otherwise generated) plus `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`. Unknown routes
+return error code `not_found`. No CORS headers are emitted: cross-origin
+browser use is not enabled unless a frontend origin is explicitly allowlisted.
+The service runs one worker; per-worker in-memory rate-limit state means
+multiple workers would weaken limits and are unsupported without a shared
+store.
 
 ## Predict a supplied profile
 

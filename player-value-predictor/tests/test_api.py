@@ -211,7 +211,7 @@ def test_openapi_documents_routes_and_errors(client):
     assert set(doc['paths']) == {'/health','/predict','/players/search','/players/{player_id}/estimate'}
     assert doc['paths']['/predict']['post']['responses']['422']['content']['application/json']['schema']['$ref'].endswith('/ErrorResponse')
     assert client.get('/docs').status_code == 200
-    assert client.get('/unknown').json()['error']['code'] == 'http_error'
+    assert client.get('/unknown').json()['error']['code'] == 'not_found'
 
 
 def test_loading_real_format_does_not_read_training_data_or_fit(frozen, monkeypatch):
@@ -270,3 +270,42 @@ def test_root_redirects_to_docs(client):
     response = client.get('/', follow_redirects=False)
     assert response.status_code == 307
     assert response.headers['location'] == '/docs'
+
+
+def test_unknown_route_returns_stable_not_found_code(client):
+    response = client.get('/no-such-route')
+    assert response.status_code == 404
+    assert response.json()['error']['code'] == 'not_found'
+
+
+def test_liveness_ok_even_when_model_unavailable(tmp_path):
+    with TestClient(make_test_app(tmp_path / 'missing')) as broken:
+        live = broken.get('/livez')
+        ready = broken.get('/ready')
+        health = broken.get('/health')
+    assert live.status_code == 200 and live.json() == {'status': 'ok'}
+    assert ready.status_code == 503 and ready.json()['model_loaded'] is False
+    assert health.status_code == 503
+
+
+def test_ready_ok_when_model_loaded(client):
+    ready = client.get('/ready')
+    assert ready.status_code == 200
+    assert ready.json()['model_loaded'] is True
+    assert ready.json()['players'] > 0
+    assert client.get('/livez').json() == {'status': 'ok'}
+
+
+def test_request_id_echoed_and_generated(client):
+    echoed = client.get('/health', headers={'x-request-id': 'test-req-123'})
+    assert echoed.headers['x-request-id'] == 'test-req-123'
+    generated = client.get('/health')
+    assert len(generated.headers['x-request-id']) == 32
+
+
+def test_security_headers_present(client):
+    for response in [client.get('/health'), client.get('/unknown')]:
+        assert response.headers['x-content-type-options'] == 'nosniff'
+        assert response.headers['referrer-policy'] == 'no-referrer'
+        assert response.headers['x-frame-options'] == 'DENY'
+        assert 'x-request-id' in response.headers
