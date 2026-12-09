@@ -71,6 +71,8 @@ Exit (if enabled): 20-call burst test with no silent fallback storm.
 - [ ] Preferred: a small static page (search → estimate, predict form, link
       to `/docs`) hosted as a static site, calling the public API. No keys
       or secrets in client code.
+  Detailed in `FRONTEND_PLAN.md` (chosen approach: same-origin static
+  frontend served by the API service; no build toolchain, no CORS).
 - [ ] Streamlit dashboard: either host it (with `FOOTBALL_DATA_KEY` as a
       platform secret; it already degrades offline) or document it as
       local/demo-only. Do not leave its status ambiguous.
