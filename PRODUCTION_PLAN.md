@@ -10,10 +10,10 @@ root `/` redirects to `/docs`, 162 + 73 tests passing locally.
 
 ## Phase 0 — Scope and SLO freeze (decision)
 
-- [ ] Decide production scope: public API only, or API + hosted dashboard.
-- [ ] Decide tier: Render free (sleeps when idle, 50s+ cold starts, ephemeral
+- [x] Decide production scope: public API only, or API + hosted dashboard. **Decided 2026-12-09: API only, portfolio demo (ADR-0004).**
+- [x] Decide tier: Render free (sleeps when idle, 50s+ cold starts, ephemeral
       disk) vs a paid instance (no sleep, persistent disk). Free cannot meet
-      any latency SLO; record the choice in a new ADR.
+      any latency SLO; record the choice in a new ADR. **Decided: free tier (ADR-0004).**
 - [ ] Freeze SLOs that match the tier, e.g. availability excluding cold
       starts, p95 latency on warm instances, error rate < 1%.
 - [ ] Decide LLM in production: OFF for v1 (deterministic fallback is the
@@ -23,12 +23,12 @@ Exit: ADR-0004 records scope, tier, SLOs, and the LLM decision.
 
 ## Phase 1 — CI/CD parity
 
-- [ ] Add a root workflow for the top-level suite (`pytest tests`, pinned
+- [x] Add a root workflow for the top-level suite (`pytest tests`, pinned
       `requirements.txt`); today only the subproject has CI.
 - [ ] Require CI checks on `main` (branch protection) for both workflows.
-- [ ] Update deprecated action majors (Node 20 warnings on
+- [x] Update deprecated action majors (Node 20 warnings on
       `actions/checkout@v4` / `actions/setup-python@v5`) and pin by major.
-- [ ] Add Dependabot for pip (root + subproject) and github-actions.
+- [x] Add Dependabot for pip (root + subproject) and github-actions.
 - [ ] Add a post-deploy smoke job/workflow: after merge, curl live
       `/health`, one search, and one estimate; fail loudly on non-200.
 
