@@ -20,7 +20,7 @@ import unicodedata
 import duckdb
 from fastapi import Depends, FastAPI, HTTPException, Path as PathParam, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 import pandas as pd
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -273,6 +273,10 @@ def create_app(artifact_dir=None, service_loader=None, explanation_engine=None, 
 
     Service = Annotated[PredictionService, Depends(ready_service)]
     errors = {429: {'model': ErrorResponse}, 422: {'model': ErrorResponse}, 503: {'model': ErrorResponse}, 500: {'model': ErrorResponse}}
+
+    @app.get('/', include_in_schema=False)
+    def root():
+        return RedirectResponse(url='/docs')
 
     @app.get('/health', response_model=HealthResponse, responses={503: {'model': HealthResponse}})
     def health(request: Request):

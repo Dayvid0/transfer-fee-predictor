@@ -133,5 +133,5 @@ also differs. No correction or refit was made after the final test.
 The saved model is approximately 465 KiB, and the historical lookup contains
 6,725 named players. A fresh-process load reproduced finite predictions and
 ordered ranges; all frozen file hashes still match after evaluation. The full
-161-test suite passed, including development/test isolation, training-only
+162-test suite passed, including development/test isolation, training-only
 preprocessing, range calculations, serialization, and artifact integrity.
