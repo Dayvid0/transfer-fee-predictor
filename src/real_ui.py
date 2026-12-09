@@ -13,6 +13,7 @@ import streamlit as st
 
 from src import config as C
 from src import football_data as FD
+from src import tables as T
 from src import real_model as RM
 from src.real_data import fold, load
 
@@ -50,16 +51,14 @@ class RealData:
 
 @st.cache_resource(show_spinner=False)
 def load_real() -> RealData:
-    frame = RM.usable(load())
-    # Fit each split once and reuse the fitted object for both the metrics table
-    # and the single-player predictions; refitting per page would quadruple the
-    # wait on first load for no extra information.
-    splits = {name: RM.fit_split(frame, builder(frame)) for name, builder in SPLITS.items()}
+    # One shared builder loads, filters and fits each split once; pages reuse
+    # the fitted objects instead of refitting per page.
+    bundle = RM.build_fitted()
     return RealData(
-        players=frame,
-        metrics=pd.concat([f.metrics for f in splits.values()], ignore_index=True),
-        fitted_random=splits["random"],
-        fitted_clubs=splits["clubs"],
+        players=bundle.players,
+        metrics=bundle.metrics,
+        fitted_random=bundle.fitted_random,
+        fitted_clubs=bundle.fitted_clubs,
         labels=COMPETITION_LABELS,
     )
 
@@ -107,22 +106,12 @@ def eur_m(value: float) -> str:
 
 def metrics_frame(data: RealData) -> pd.DataFrame:
     """Metrics table with the honest headline: the gap between the two splits."""
-    out = data.metrics.copy()
-    out["mae_eur"] = out["mae_eur"].map(lambda v: eur(v))
-    out["mape_pct"] = out["mape_pct"].map(lambda v: f"{v:.1f}%")
-    out["r2"] = out["r2"].map(lambda v: f"{v:.3f}")
-    out["mae_log"] = out["mae_log"].map(lambda v: f"{v:.4f}")
-    out["split"] = out["split"].map(
-        lambda v: "Random 80/20" if v == "random" else "Leave clubs out"
-    )
-    return out.rename(
-        columns={
-            "model": "Model",
-            "split": "Split",
-            "mae_eur": "MAE (EUR)",
-            "mae_log": "MAE (log)",
-            "mape_pct": "MAPE",
-            "r2": "R2",
+    return T.format_metrics(
+        data.metrics, T.REAL_METRIC_SPECS, eur=eur, percent_suffix=True,
+        labels={"split": {"random": "Random 80/20", "clubs": "Leave clubs out"}},
+        rename={
+            "model": "Model", "split": "Split", "mae_eur": "MAE (EUR)",
+            "mae_log": "MAE (log)", "mape_pct": "MAPE", "r2": "R2",
             "n_test": "Test players",
-        }
+        },
     )

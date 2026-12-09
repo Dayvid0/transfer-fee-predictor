@@ -155,8 +155,12 @@ produce.
 ## Tests
 
 ```
-.venv/bin/python -m pytest -q     # 78 passed
+.venv/bin/python -m pytest -q     # 73 passed, 14 skipped offline
 ```
+
+A fresh checkout needs no data files: the suite generates `data/transfers.csv`
+once if it is absent and reuses it otherwise. The 14 skips need a
+football-data.org token or the real-player snapshot.
 
 The suite is built around the failure modes rather than line coverage:
 
@@ -177,6 +181,11 @@ The suite is built around the failure modes rather than line coverage:
 3. Fee inflation is estimated from training seasons, not hard-coded.
 4. LightGBM hyperparameters were chosen on the 2022 validation season only.
 5. Real valuations are asking prices, not paid fees.
+6. The destination ``league`` is knowable before the fee is agreed (the buying
+   club is known), so it is a legitimate pre-transfer feature; the generator's
+   ``origin_league`` is not used.
+7. The fit target is ``log1p(fee_eur)`` deflated to base-year euros; 2022 is
+   validation only (early stopping), and the fit window is seasons <= 2021.
 
 Full detail, including per-season MAE and the complete importance table, is in
 [`reports/results.md`](reports/results.md).

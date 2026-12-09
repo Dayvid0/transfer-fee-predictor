@@ -172,3 +172,24 @@ def test_plot_layout_is_dark_transparent_and_overridable():
     assert layout["margin"] == {"l": 1, "r": 2, "t": 3, "b": 4}
     # The default layout must not be mutated between calls.
     assert V.plot_layout()["margin"] != layout["margin"]
+
+
+def test_value_distribution_counts_valuations_above_160m() -> None:
+    import pandas as pd
+
+    from src import plots
+
+    players = pd.DataFrame({"value_eur": [500_000, 200_000_000, 300_000_000]})
+    fig = plots.value_distribution(players)
+    counts = [int(v) for v in fig.axes[0].containers[0].datavalues]
+    assert counts[-1] == 2, "valuations >= 160M must land in the overflow band"
+    assert sum(counts) == 3
+
+
+def test_plot_colours_come_from_the_palette() -> None:
+    from src import plots
+    from src.theme import PALETTE
+
+    allowed = {v.upper() for v in PALETTE.values() if isinstance(v, str)}
+    for name in ("INK", "MUTED", "BLUE", "ORANGE", "GREY"):
+        assert getattr(plots, name).upper() in allowed, name

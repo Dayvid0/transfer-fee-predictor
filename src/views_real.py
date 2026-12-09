@@ -155,7 +155,8 @@ def player_list(data: RU.RealData) -> None:
     st.pyplot(plots.model_bars(data.metrics, "clubs"))
     st.caption(
         "Bars are test error for the hardest split, where whole clubs are held "
-        "out. The model comparison page explains why that split is the honest one."
+        "out. The Value predictor page reports both splits side by side; the gap "
+        "between them is the finding."
     )
 
     c1, c2 = st.columns([2, 1])

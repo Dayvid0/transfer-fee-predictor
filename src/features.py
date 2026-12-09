@@ -18,22 +18,9 @@ import pandas as pd
 
 from src import config as C
 
-KEY_COLUMNS = (
-    "player_id",
-    "season",
-    "position",
-    "league",
-    "fee_eur",
-    "market_value_eur",
-    "log_fee_signal",
-)
-RESERVED_COLUMNS = set(KEY_COLUMNS) | {
-    "target",
-    "target_nominal",
-    "log_fee_index",
-    "is_free_or_loan",
-    "origin_league",
-}
+# Column roles live in config (single source); re-exported for existing callers/tests.
+KEY_COLUMNS = C.KEY_COLUMNS
+RESERVED_COLUMNS = C.RESERVED_COLUMNS
 
 
 def load_raw(path=None) -> pd.DataFrame:

@@ -15,11 +15,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-INK = "#1B2430"
-MUTED = "#6B7785"
-BLUE = "#2E6F9E"
-ORANGE = "#D9822B"
-GREY = "#B0B7C3"
+from src.theme import PALETTE
+
+INK = PALETTE["on_accent"]
+MUTED = PALETTE["muted"]
+BLUE = PALETTE["secondary"]
+ORANGE = PALETTE["warn"]
+GREY = PALETTE["muted"]
 
 # Six axes of the classic scouting radar, built from the source's own ratings.
 RADAR_GROUPS: dict[str, list[str]] = {
@@ -86,7 +88,7 @@ def model_bars(metrics: pd.DataFrame, split: str = "clubs"):
     )
     ax.set_xlim(0, rows["mae_eur"].max() / 1e6 * 1.22)
     ax.spines[["top", "right", "left"]].set_visible(False)
-    ax.grid(axis="x", color="#EEF1F4")
+    ax.grid(axis="x", color=PALETTE["text"])
     ax.set_axisbelow(True)
     fig.tight_layout()
     return fig
@@ -108,7 +110,7 @@ def value_scatter(players: pd.DataFrame, actual: np.ndarray, predicted: np.ndarr
     ax.set_title(f"Predicted vs real value, {len(actual):,} real players", color=INK,
                  fontsize=11, loc="left")
     ax.spines[["top", "right"]].set_visible(False)
-    ax.grid(color="#EEF1F4", which="both")
+    ax.grid(color=PALETTE["text"], which="both")
     ax.set_axisbelow(True)
     fig.tight_layout()
     return fig
@@ -116,8 +118,8 @@ def value_scatter(players: pd.DataFrame, actual: np.ndarray, predicted: np.ndarr
 
 def value_distribution(players: pd.DataFrame, colour: str = BLUE):
     """How the snapshot's valuations are spread, in log counts per band."""
-    bands = [0, 1e6, 5e6, 10e6, 20e6, 40e6, 80e6, 160e6]
-    labels = ["<1M", "1-5M", "5-10M", "10-20M", "20-40M", "40-80M", "80M+"]
+    bands = [0, 1e6, 5e6, 10e6, 20e6, 40e6, 80e6, 160e6, np.inf]
+    labels = ["<1M", "1-5M", "5-10M", "10-20M", "20-40M", "40-80M", "80-160M", "160M+"]
     counts = pd.cut(players["value_eur"], bins=bands, labels=labels, right=False)
     series = counts.value_counts().reindex(labels).fillna(0)
 
@@ -129,7 +131,7 @@ def value_distribution(players: pd.DataFrame, colour: str = BLUE):
     ax.set_xlabel("Market value band (EUR)", color=INK)
     ax.set_title("Where the values sit", color=INK, fontsize=11, loc="left")
     ax.spines[["top", "right"]].set_visible(False)
-    ax.grid(axis="y", color="#EEF1F4")
+    ax.grid(axis="y", color=PALETTE["text"])
     ax.set_axisbelow(True)
     fig.tight_layout()
     return fig

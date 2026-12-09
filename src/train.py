@@ -1,7 +1,8 @@
 """Model training on a strict chronological split.
 
-Train seasons are <= 2022 and test seasons are >= 2023. Nothing from a test
-season ever reaches a fit, a validation set or a preprocessing statistic.
+The fit window is seasons <= 2021; the 2022 season is held out only for early
+stopping so no test season ever reaches a fit, a tuning decision or a
+preprocessing statistic. Test seasons are >= 2023.
 """
 from __future__ import annotations
 

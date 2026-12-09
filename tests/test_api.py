@@ -23,6 +23,15 @@ def needs_token() -> None:
         pytest.skip("no FOOTBALL_DATA_KEY configured")
 
 
+def test_cache_path_distinguishes_query_params(tmp_path) -> None:
+    from src.api_cache import cache_path
+
+    a = cache_path(tmp_path, "competitions/PL", {"season": "2024"})
+    b = cache_path(tmp_path, "competitions/PL", {"season": "2025"})
+    c = cache_path(tmp_path, "competitions/PL", None)
+    assert a != b and a != c and b != c
+
+
 def needs_snapshot() -> None:
     if not CLEAN_CACHE.exists():
         pytest.skip("real_players.csv not downloaded; run python -m src.real_data")

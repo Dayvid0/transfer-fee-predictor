@@ -3,13 +3,13 @@
 The token lives in .env (gitignored), read through ``config.api_key``. Responses
 are cached to disk and paced off the server's own quota headers, because the
 free plan allows 10 requests a minute and a dashboard reruns constantly.
+Quota pacing and the disk cache live in ``src.api_cache``.
 
 What this source does **not** have: transfer fees and market values. It is a
 fixtures, standings and winners API. Player valuations come from ``real_data``.
 """
 from __future__ import annotations
 
-import json
 import re
 import time
 
@@ -17,9 +17,12 @@ import pandas as pd
 import requests
 
 from src import config as C
+from src.api_cache import BACKOFF_SECONDS
+from src.api_cache import as_float as _as_float
+from src.api_cache import cache_path, mark_spent, note_quota as _note_quota
+from src.api_cache import read_cache, throttle as _throttle, write_cache
 
 CACHE_DIR = C.DATA_DIR / "api"
-BACKOFF_SECONDS = 2.0
 
 # Competitions this plan can actually read. Verified against the API: PP1 and P1
 # are 404 (Primeira Liga is not served) and the second tiers return 403.
@@ -39,46 +42,8 @@ class ApiUnavailable(RuntimeError):
     """No token, or the token is not entitled to the resource."""
 
 
-# The free plan is 10 requests/minute, and the API reports its own budget on
-# every response: `x-requests-available-minute` is what is left, and
-# `X-RequestCounter-Reset` is how many seconds until the window reopens. Reading
-# those beats sleeping blind, because a page can queue up several calls (a
-# cabinet, a table, eight club lists) and would otherwise trip a 429 at the end.
-_requests_left = 10
-_resets_at = 0.0
-
-
 def available() -> bool:
     return C.api_key() is not None
-
-
-def _as_float(value: str | None) -> float | None:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return None
-
-
-def _note_quota(response: requests.Response) -> None:
-    """Track the server's view of the per-minute budget."""
-    global _requests_left, _resets_at
-    left = _as_float(response.headers.get("x-requests-available-minute"))
-    if left is not None:
-        _requests_left = int(left)
-    reset = _as_float(response.headers.get("X-RequestCounter-Reset"))
-    if reset is not None:
-        _resets_at = time.monotonic() + reset
-
-
-def _throttle() -> None:
-    """Block until the quota window reopens when the budget is spent."""
-    global _requests_left
-    if _requests_left > 0:
-        return
-    wait = _resets_at - time.monotonic()
-    if wait > 0:
-        time.sleep(wait + 0.5)
-    _requests_left = 1  # one slot is enough to get headers that correct us
 
 
 def get(path: str, params: dict | None = None, retries: int = C.API_RETRIES) -> dict:
@@ -87,16 +52,14 @@ def get(path: str, params: dict | None = None, retries: int = C.API_RETRIES) -> 
     Raises ``ApiUnavailable`` when no token is configured, so callers can fall
     back to offline mode instead of crashing the dashboard.
     """
-    global _requests_left
-
     token = C.api_key()
     if not token:
         raise ApiUnavailable("no FOOTBALL_DATA_KEY in .env or the environment")
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache = CACHE_DIR / (path.strip("/").replace("/", "_") + ".json")
+    cache = cache_path(CACHE_DIR, path, params)
     if cache.exists():
-        return json.loads(cache.read_text())
+        return read_cache(cache)
 
     last_error: Exception | None = None
     for attempt in range(retries):
@@ -112,14 +75,13 @@ def get(path: str, params: dict | None = None, retries: int = C.API_RETRIES) -> 
             if response.status_code == 403:
                 raise ApiUnavailable(f"403 for /{path}: check your subscription")
             if response.status_code == 429:
-                # Wait exactly as long as the server says, else plain backoff.
                 reset = _as_float(response.headers.get("X-RequestCounter-Reset"))
-                _requests_left = 0
+                mark_spent()
                 time.sleep(min(reset if reset is not None else BACKOFF_SECONDS, 60.0))
                 continue
             response.raise_for_status()
             payload = response.json()
-            cache.write_text(json.dumps(payload))
+            write_cache(cache, payload)
             return payload
         except requests.RequestException as exc:
             last_error = exc

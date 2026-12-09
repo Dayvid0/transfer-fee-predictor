@@ -85,13 +85,35 @@ POSITION_PREMIUM = {
     "GK": -0.10,
 }
 
+# Columns the frame carries for keys and scoring, but never as design inputs.
+KEY_COLUMNS = (
+    "player_id",
+    "season",
+    "position",
+    "league",
+    "fee_eur",
+    "market_value_eur",
+    "log_fee_signal",
+)
+
+EXTRA_RESERVED_COLUMNS = (
+    "target",
+    "target_nominal",
+    "log_fee_index",
+    "is_free_or_loan",
+    "origin_league",
+)
+
 # Columns that describe what happened *after* the transfer decision, are pure
 # identifiers, or are the generator's ground-truth answer key. They must never
 # become model features.
-NON_FEATURE_COLUMNS = (
+LEAK_COLUMNS = (
     "player_id",
     "fee_eur",
     "origin_league",
     "is_free_or_loan",
     "log_fee_signal",
 )
+
+RESERVED_COLUMNS = frozenset(KEY_COLUMNS) | set(EXTRA_RESERVED_COLUMNS)
+NON_FEATURE_COLUMNS = LEAK_COLUMNS

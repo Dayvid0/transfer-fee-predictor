@@ -6,19 +6,14 @@ import pandas as pd
 
 from src import config as C
 from src import evaluate as E
+from src import tables as T
 
 BEST_MODEL = "C_lightgbm"
 N_WORST = 10
 
 
 def fmt_metrics(table: pd.DataFrame) -> str:
-    out = table.copy()
-    out["mae_log"] = out["mae_log"].map(lambda v: f"{v:.4f}")
-    specs = (("mae_eur", E.EUR_FMT), ("rmse_eur", E.EUR_FMT),
-             ("bias_eur", E.EUR_FMT), ("mape_pct", "{:.1f}"), ("r2_log", "{:.3f}"))
-    for col, spec in specs:
-        out[col] = out[col].map(lambda v, s=spec: "-" if pd.isna(v) else s.format(v))
-    return E.markdown_table(out)
+    return E.markdown_table(T.format_metrics(table, T.METRIC_SPECS))
 
 
 def by_season(models, preds: pd.DataFrame) -> str:
