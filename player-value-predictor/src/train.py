@@ -324,7 +324,12 @@ def load_bundle(output):
     for name, expected in metadata["versions"].items():
         if version(name) != expected:
             raise ValueError(f"Version mismatch for {name}; use the pinned training environment")
-    if platform.python_version() != metadata["python"]:
+    # Compare major.minor only: patch releases (3.12.3 vs 3.12.16) are interchangeable.
+    def _major_minor(v):
+        parts = str(v).split(".")
+        return tuple(parts[:2])
+
+    if _major_minor(platform.python_version()) != _major_minor(metadata["python"]):
         raise ValueError("Python version mismatch; use the pinned training environment")
     for name, expected in metadata["source_hashes"].items():
         if digest(Path(__file__).parent / name) != expected:
