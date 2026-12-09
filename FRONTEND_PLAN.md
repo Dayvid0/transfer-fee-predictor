@@ -36,6 +36,46 @@ Non-goals: accounts/auth, editing data, live/current squads (lookup data is
 historical, through 2025-06-30), chat, i18n, theming beyond one deliberate
 design, any write operations.
 
+## Design direction (from reference mockups)
+
+Two references supplied by the owner (2026-12-09) set the visual language:
+
+- Dark analytics dashboard ("Soccerstats"): charcoal-navy surfaces, left
+  sidebar navigation, player hero card, circular contract ring, radar
+  chart, market-value line chart, performance table, red/orange gradient
+  accents on dark red shapes.
+- Purple player card (Real Madrid / Bellingham): deep purple gradient
+  background, gold arch backdrop behind the player, "Price prediction
+  €180M" hero pill against "Current market value €100M", area chart,
+  circular stat rings (goals/assists/appearances), attribute radar.
+
+Adapted to our data and constraints (inspiration only — no photos, crests,
+or third-party assets copied; we have no licensed player images and no
+skill-attribute data):
+
+| Reference element | Our version |
+|---|---|
+| Left sidebar nav | Slim sidebar (desktop) with Search / Predict / Docs and a status block; collapses to a top bar on mobile. League rail becomes text chips (GB1/ES1/IT1/L1/FR1), never club crests. |
+| Player photo + gold arch | Gradient panel (gold→transparent arch/blob) with a large initials avatar and the player's position code as ghost text. No fabricated photos. |
+| Name + facts column (Age/Height/Contract…) | Name, position group, league, age at valuation, height, valuation date. No contract/dob/nationality fields — the API does not expose them. |
+| "Price prediction €180M" pill vs listing | Estimate hero card (gold accent, compact €M) with the historical listing below it and a truthful diff badge (↑/↓ € and %). |
+| Market-value history area chart | **Not faked.** We have one valuation per lookup row, not a time series. Substitute: log-scale range bar (lower–estimate–upper) plus what-if factor bars from `explanation.factors`. |
+| Circular stat rings | Stat tiles for goals/assists/appearances/minutes. A ring is used only with a labelled denominator (e.g. minutes vs 3,600 = 40 full matches), never as a made-up skill score. |
+| Attribute radar (pace/shooting/…) | **Skipped.** The profile has no skill attributes; a radar would imply data we do not have. |
+| Contract ring | **Skipped.** Contract expiry is an excluded snapshot column by design. |
+
+Theme tokens (CSS variables, system font stack only — no webfonts):
+
+- Background: deep purple-charcoal gradient (`#171021` → `#241436`).
+- Surface cards: `#211a33` / `rgba(255,255,255,0.04)` with 1px light borders.
+- Accent gold: `#f5c542` (estimate hero, key numbers).
+- Accent gradient: `#ff5a3c` → `#ffb347` (range bar, factor bars, highlights).
+- Text: `#f2eefc`; muted: `#a79fc0`. Focus ring: gold, 2px, offset.
+
+Layout: max-width content, card grid (hero | estimate | stats | factors),
+single-column stack under ~860px. Motion: subtle only, disabled under
+`prefers-reduced-motion`.
+
 ## Information architecture (one page, hash-routed views)
 
 - **Home / status + search** (`#/`) — service status pill (from `/ready`:
