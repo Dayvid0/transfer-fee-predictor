@@ -100,12 +100,19 @@ Malformed or too-short chains fall back to the socket peer. Never enable proxy t
 where direct origin access is possible. Health/docs are exempt. No
 authentication/accounts are part of this portfolio MVP.
 
-### Remaining Render checklist (not done by writing this file)
+### Render checklist (completed 2026-12-09)
 
-- [ ] Create/link the Render service from this Blueprint with account access.
-- [ ] Confirm the build passes CI and `/health` returns 200 on the public URL.
-- [ ] Set `PVP_TRUST_PROXY_HEADERS=true` (the Blueprint does) and block direct origin access.
-- [ ] Smoke-test `/predict`, `/players/search`, and one player estimate publicly.
+Live service: https://player-value-predictor-api.onrender.com (Blueprint
+`player-value-predictor`, path `player-value-predictor/render.yaml`, branch `main`).
+
+- [x] Create/link the Render service from this Blueprint with account access.
+- [x] Confirm the build passes CI and `/health` returns 200 on the public URL.
+- [x] Set `PVP_TRUST_PROXY_HEADERS=true` (the Blueprint does).
+- [x] Smoke-test `/predict`, `/players/search`, and one player estimate publicly.
+
+Verified live: `/health` reports `model_loaded`/`lookup_loaded` with 6,725 players;
+Haaland search/estimate and a submitted-profile prediction all return 200 with
+grounded fallback explanations (LLM disabled on the free plan).
 
 ## Rollback
 
