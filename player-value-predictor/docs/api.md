@@ -174,6 +174,6 @@ exhausted daily provider cap all return HTTP 200 with a complete local fallback
 for otherwise valid predictions. A per-IP request limit instead returns 429.
 
 See [grounded explanations](explanations.md) for the exact privacy, grounding,
-usage-limit and configuration contracts. Live Groq verification is deferred by
-user decision ([ADR-0003](adr/0003-live-groq-faithfulness-deferred.md));
+usage-limit and configuration contracts. Live Groq verification was executed locally on 2026-12-09
+([ADR-0003](adr/0003-live-groq-faithfulness-deferred.md));
 all automated tests and the current example review use mocks and local fallback.

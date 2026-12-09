@@ -82,8 +82,9 @@ Render account access; they are not completed by writing this file.
 `PVP_LLM_ENABLED=false` is intentional. Render Free has an ephemeral filesystem
 and does not support persistent disks, so a SQLite daily Groq-call counter would
 reset on restart/spindown. The free deployment serves the tested, grounded local
-explanations with no provider cost or key. Optional live Groq remains deferred
-by user decision ([ADR-0003](adr/0003-live-groq-faithfulness-deferred.md)).
+explanations with no provider cost or key. Live Groq wording was verified
+locally on 2026-12-09 ([ADR-0003](adr/0003-live-groq-faithfulness-deferred.md))
+but stays disabled here because the daily-cap store would be ephemeral.
 To enable it later, use a persistent usage store and a reviewed
 budget, then complete the live-provider faithfulness check.
 

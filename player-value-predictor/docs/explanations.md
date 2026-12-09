@@ -119,10 +119,18 @@ It uses six synthetic profiles with the saved value model, checks both approved
 wordings, rejects four deliberately unfaithful responses per profile, and saves
 examples for review. It does not load training/test rows or call Groq.
 
-A live Groq faithfulness review was explicitly deferred by the user
-(see [ADR-0003](adr/0003-live-groq-faithfulness-deferred.md)). The
-integration is implemented and mocked; live model availability, output acceptance
-rate, response latency and a human review of real Groq responses remain untested.
-When credentials are configured later, review a small set of examples, verify
-`source: groq`, and record fallback rates before relying on live wording.
+A live Groq faithfulness review was run locally on 2026-12-09 with real
+credentials (see [ADR-0003](adr/0003-live-groq-faithfulness-deferred.md), now
+executed). Ten profiles were sent to the local API: the six
+`check_explanations.py` profiles, three additional submitted profiles, and the
+Haaland historical estimate. Every profile was ultimately accepted live
+(`source: groq`, `fallback_reason: null`) by the number/caveat checks, with
+latency 1.9-3.9s per call (average about 2.9s). In the first rapid burst, 6 of
+10 calls were accepted and 4 fell back with `provider_error` at about 0.5s on
+the free-tier per-minute rate limit; after a 65-second pause, all 4 retries
+(including the estimate endpoint) were accepted. Numbers and ranges were
+returned on every call, including fallbacks. The user reviewed sample live
+wordings (young attacker, older keeper) and confirmed the numbers, caveats and
+what-if directions were faithful. Live calling remains local-only: CI stays
+mocked and key-free, and the Render free deployment keeps `PVP_LLM_ENABLED=false`.
 This explanation layer does not improve or recalibrate numerical accuracy.

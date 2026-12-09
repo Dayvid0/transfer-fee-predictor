@@ -111,10 +111,11 @@ request limits and persistent daily call budget. `GROQ_MODEL` is read from the
 environment. No names or user text reach the prompt. All provider failures
 return fallback text while preserving the numerical prediction.
 
-This phase was verified with mocked provider responses and local fallback, as
-requested. A live Groq faithfulness/latency check remains deferred by user decision
-([ADR-0003](docs/adr/0003-live-groq-faithfulness-deferred.md)) until real
-credentials are configured. This feature does not change model accuracy.
+This phase was verified with mocked provider responses and local fallback, and
+a live Groq faithfulness/latency check was executed locally on 2026-12-09
+([ADR-0003](docs/adr/0003-live-groq-faithfulness-deferred.md)): all 10 reviewed
+profiles were accepted live after retrying a rate-limited burst. This feature
+does not change model accuracy.
 
 ## Phase 5
 

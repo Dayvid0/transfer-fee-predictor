@@ -1,6 +1,6 @@
 # ADR-0003: Live Groq faithfulness check deferred
 
-- **Status:** Accepted
+- **Status:** Accepted; executed 2026-12-09
 - **Date:** 2026-11-23
 - **Area:** api
 
@@ -19,8 +19,12 @@ review later with real credentials and a human reviewer, then record results in
 
 ## Consequences
 
-Live wording remains optional and unproven; numbers and fallback text are unaffected.
-The deferral is visible in docs rather than silently omitted.
+Initially live wording remained optional and unproven; numbers and fallback text
+were unaffected. Executed 2026-12-09 locally: all 10 reviewed profiles were
+accepted live (`source: groq`) after retrying a rate-limited burst, latency
+1.9-3.9s, and the user confirmed sample faithfulness. Results are recorded in
+`docs/explanations.md`. Burst traffic still hits the free-tier per-minute limit,
+so live use should pace calls; Render free stays fallback-only.
 
 ## Alternatives considered
 
