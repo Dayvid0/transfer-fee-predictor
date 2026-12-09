@@ -25,12 +25,12 @@ Exit: ADR-0004 records scope, tier, SLOs, and the LLM decision.
 
 - [x] Add a root workflow for the top-level suite (`pytest tests`, pinned
       `requirements.txt`); today only the subproject has CI.
-- [ ] Require CI checks on `main` (branch protection) for both workflows.
+- [x] Require CI checks on `main` (branch protection) for both workflows. **Done 2026-12-09: both checks required, 0 approvals (solo repo), force-push/delete off.**
 - [x] Update deprecated action majors (Node 20 warnings on
       `actions/checkout@v4` / `actions/setup-python@v5`) and pin by major.
 - [x] Add Dependabot for pip (root + subproject) and github-actions.
-- [ ] Add a post-deploy smoke job/workflow: after merge, curl live
-      `/health`, one search, and one estimate; fail loudly on non-200.
+- [x] Add a post-deploy smoke job/workflow: after merge, curl live
+      `/health`, one search, and one estimate; fail loudly on non-200. **Done: `live-smoke.yml` (daily + manual), first manual run passed.**
 
 Exit: a broken top-level or subproject change cannot reach `main` untested,
 and every merge is smoke-verified against the live URL.
