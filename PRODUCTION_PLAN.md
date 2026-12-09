@@ -37,18 +37,18 @@ and every merge is smoke-verified against the live URL.
 
 ## Phase 2 — API hardening
 
-- [ ] Split liveness from readiness: keep `/health` for Render, add a
+- [x] Split liveness from readiness: keep `/health` for Render, add a
       readiness signal that reports model/lookup load state (already in the
       payload) without making liveness depend on the model.
-- [ ] Give 404s a stable error code (`not_found`) instead of generic
+- [x] Give 404s a stable error code (`not_found`) instead of generic
       `http_error`; document error codes in `docs/api.md`.
-- [ ] Add a request ID (echoed in response + JSON logs) for supportability.
-- [ ] Add baseline security headers (e.g. `X-Content-Type-Options`,
+- [x] Add a request ID (echoed in response + JSON logs) for supportability.
+- [x] Add baseline security headers (e.g. `X-Content-Type-Options`,
       `Referrer-Policy`) via middleware; keep responses cookie-free.
-- [ ] Keep the one-worker constraint explicit. Scaling beyond one worker
+- [x] Keep the one-worker constraint explicit. Scaling beyond one worker
       requires a shared rate-limit/cap store (external KV); do not scale
       workers until that exists.
-- [ ] CORS: stays closed (same-origin docs only) unless Phase 4 adds a
+- [x] CORS: stays closed (same-origin docs only) unless Phase 4 adds a
       frontend, in which case allowlist that exact origin.
 
 Exit: abuse/edge behaviour (404s, headers, tracing) is explicit and tested.
