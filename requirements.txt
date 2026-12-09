@@ -5,5 +5,5 @@ lightgbm==4.7.0
 matplotlib==3.11.2
 requests==2.34.2
 pytest==9.1.1
-streamlit==1.64.0
+streamlit==1.68.0
 plotly==7.1.0
