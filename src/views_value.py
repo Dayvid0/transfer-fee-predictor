@@ -107,7 +107,7 @@ def value_predictor(data: RU.RealData) -> None:
         [
             {"Input": "Age", "Value": f"{row['age']:.0f}"},
             {"Input": "Position", "Value": str(row["position"])},
-            {"Input": "Club", "Value": str(row["club"])},
+            {"Input": "Club (context only)", "Value": str(row["club"]) + " - not a feature"},
             {"Input": "Height / weight", "Value": f"{row['height_cm']:.0f}cm / {row['weight_kg']:.0f}kg"},
             {
                 "Input": "Contract years left",

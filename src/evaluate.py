@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 
 from src import features as F
+from src import tables as T
 from src.train import TrainedModels
 
 EUR_FMT = "{:,.0f}"
@@ -146,14 +147,7 @@ def worst_errors(
 
 
 def metrics_markdown(table: pd.DataFrame) -> str:
-    out = table.copy()
-    out["mae_log"] = out["mae_log"].map(lambda v: f"{v:.4f}")
-    out["mae_eur"] = out["mae_eur"].map(lambda v: EUR_FMT.format(v))
-    out["rmse_eur"] = out["rmse_eur"].map(lambda v: EUR_FMT.format(v))
-    out["mape_pct"] = out["mape_pct"].map(lambda v: f"{v:.1f}")
-    out["bias_eur"] = out["bias_eur"].map(lambda v: EUR_FMT.format(v))
-    out["r2_log"] = out["r2_log"].map(lambda v: f"{v:.3f}")
-    return markdown_table(out)
+    return markdown_table(T.format_metrics(table, T.METRIC_SPECS))
 
 
 def importance_markdown(frame: pd.DataFrame) -> str:

@@ -46,7 +46,7 @@ def scored_transfers(pipeline: ui.Pipeline) -> pd.DataFrame:
     Rows exist only for the test block, so a left join leaves NaN everywhere
     else - which is how training-window moves end up unscored.
     """
-    test = pipeline.test
+    test = pipeline.models.split.test
     return pd.DataFrame(
         {
             "player_id": test["player_id"].to_numpy(),

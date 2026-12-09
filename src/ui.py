@@ -17,24 +17,10 @@ import streamlit as st
 from src import config as C
 from src import evaluate as E
 from src import features as F
-from src.train import fit_models
+from src.theme import PALETTE, SERIES
+from src.train import TrainedModels, fit_models
 
-# The one palette. Charts, cards and SVGs all read from this dict.
-PALETTE = {
-    "accent": "#22C55E", "accent_soft": "#16A34A", "secondary": "#0EA5E9",
-    "warn": "#F59E0B", "danger": "#EF4444", "muted": "#64748B",
-    "text": "#E6EDF5", "on_accent": "#04180D",
-    "pitch_a": "#0F2A1D", "pitch_b": "#081C13",
-    "position": {
-        "GK": "#38BDF8", "CB": "#818CF8", "LB": "#A78BFA", "RB": "#A78BFA",
-        "DM": "#2DD4BF", "CM": "#34D399", "AM": "#22C55E",
-        "LW": "#A3E635", "RW": "#A3E635", "ST": "#FACC15",
-    },
-}
-
-# Ordered series colours for categorical plotly traces.
-SERIES = [PALETTE["accent"], PALETTE["secondary"], PALETTE["warn"],
-          PALETTE["muted"], PALETTE["danger"], "#C084FC"]
+# PALETTE and SERIES are defined in src.theme (single source) and re-exported above.
 
 CSS = """
 <style>
@@ -74,27 +60,19 @@ class Pipeline:
     paid: pd.DataFrame
     frame: pd.DataFrame
     index: float
-    models: object
+    models: TrainedModels
     preds: pd.DataFrame
     metrics: pd.DataFrame
     importance: pd.DataFrame
     worst: pd.DataFrame
     assist_ratio: dict = field(default_factory=dict)
 
-    @property
-    def test(self) -> pd.DataFrame:
-        return self.models.split.test
-
-    @property
-    def cols(self) -> list[str]:
-        return self.models.split.cols
-
     def predictions_eur(self, column: str) -> np.ndarray:
         """Nominal-EUR predictions for one model on the test block."""
         return np.expm1(E.to_nominal(self.models, self.preds[column].to_numpy()))
 
     def test_actual_eur(self) -> np.ndarray:
-        return self.test["fee_eur"].to_numpy()
+        return self.models.split.test["fee_eur"].to_numpy()
 
 
 def assist_ratios(raw: pd.DataFrame, last_season: int = C.TRAIN_LAST_SEASON) -> dict:
@@ -164,7 +142,7 @@ def predict_profiles(pipeline: Pipeline, rows: pd.DataFrame) -> dict[str, np.nda
     market_value_real = built["market_value_real"].to_numpy()
     # A short profile only produces the dummies for the categories it happens
     # to use; missing ones are the zero baseline, so fill rather than NaN.
-    matrix = built.reindex(columns=pipeline.cols, fill_value=0.0)
+    matrix = built.reindex(columns=pipeline.models.split.cols, fill_value=0.0)
     out = {
         "linear": np.expm1(
             F.inflate_log(pipeline.models.linear.predict(matrix), log_fee_index)

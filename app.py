@@ -37,12 +37,16 @@ SYNTHETIC = {
     "Player lookup": VL.player_lookup,
 }
 
-REAL = {
+# Only these two need the Kaggle snapshot and the two model fits.
+API_PAGES = {
     "Trophy cabinet": VR.trophy_cabinet,
     "League table": VR.league_table_page,
+}
+PLAYER_PAGES = {
     "Real player values": VR.player_list,
     "Value predictor": VV.value_predictor,
 }
+REAL = {**API_PAGES, **PLAYER_PAGES}
 
 
 def main() -> None:
@@ -63,14 +67,8 @@ def main() -> None:
                 if FD.available()
                 else "football-data.org: no token in .env, so offline."
             )
-        with st.spinner("Loading real player data and fitting models..."):
-            data = _load_real()
         st.session_state["crest_map"] = _crest_map()
-        REAL[page](data)
-        st.caption(
-            "Real valuations are a June 2024 snapshot: there is no time axis, so "
-            "the honest test holds out whole clubs."
-        )
+        _render_real(page)
         return
 
     page = st.sidebar.radio("Pages", list(SYNTHETIC), key="page")
@@ -85,6 +83,29 @@ def main() -> None:
     st.caption(
         "Data generated locally and cached in memory. "
         f"Price index estimated at {pipeline.index:.4f}/yr from training seasons."
+    )
+
+
+def _render_real(page: str) -> None:
+    """Load player data only for the pages that actually use it."""
+    if page in API_PAGES:
+        API_PAGES[page]()
+        return
+
+    try:
+        with st.spinner("Loading real player data and fitting models..."):
+            data = _load_real()
+    except Exception as exc:
+        st.error(
+            "Real player data is unavailable right now "
+            f"({exc}). The API-only pages still work."
+        )
+        return
+
+    PLAYER_PAGES[page](data)
+    st.caption(
+        "Real valuations are a June 2024 snapshot: there is no time axis, so "
+        "the honest test holds out whole clubs."
     )
 
 
@@ -106,6 +127,4 @@ def _crest_map():
 
 
 if __name__ == "__main__":
-    main()
-else:
     main()

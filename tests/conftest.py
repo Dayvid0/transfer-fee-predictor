@@ -4,10 +4,18 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from src import config as C
 from src import evaluate as E
 from src import features as F
 from src import make_data as MD
 from src.train import fit_models
+
+
+@pytest.fixture(scope="session", autouse=True)
+def ensure_raw_csv() -> None:
+    """Fresh clones have no generated CSV; create it once, never overwrite it."""
+    if not C.RAW_CSV.exists():
+        MD.write_transfers()
 
 
 @pytest.fixture(scope="session")

@@ -7,6 +7,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from src import tables as T
 from src import ui
 from src.views_data import _style
 
@@ -20,27 +21,14 @@ SCATTER_MODEL = "C_lightgbm"
 
 
 def _display_table(table: pd.DataFrame) -> pd.DataFrame:
-    out = table.copy()
-    out["mae_log"] = out["mae_log"].map(lambda v: f"{v:.4f}")
-    for col in ("mae_eur", "rmse_eur", "bias_eur"):
-        out[col] = out[col].map(
-            lambda v: "-" if pd.isna(v) else f"{v:,.0f}"
-        )
-    out["mape_pct"] = out["mape_pct"].map(
-        lambda v: "-" if pd.isna(v) else f"{v:.1f}%"
-    )
-    out["r2_log"] = out["r2_log"].map(lambda v: "-" if pd.isna(v) else f"{v:.3f}")
-    out["model"] = out["model"].map(lambda v: MODEL_LABELS.get(v, v))
-    return out.rename(
-        columns={
-            "model": "Model",
-            "mae_log": "MAE (log)",
-            "mae_eur": "MAE (EUR)",
-            "rmse_eur": "RMSE (EUR)",
-            "mape_pct": "MAPE",
-            "bias_eur": "Bias (EUR)",
-            "r2_log": "R2 (log)",
-        }
+    return T.format_metrics(
+        table, T.METRIC_SPECS, percent_suffix=True,
+        labels={"model": MODEL_LABELS},
+        rename={
+            "model": "Model", "mae_log": "MAE (log)", "mae_eur": "MAE (EUR)",
+            "rmse_eur": "RMSE (EUR)", "mape_pct": "MAPE",
+            "bias_eur": "Bias (EUR)", "r2_log": "R2 (log)",
+        },
     )
 
 
@@ -126,7 +114,7 @@ def predicted_vs_actual(pipeline: ui.Pipeline) -> None:
         horizontal=True,
     )
 
-    test = pipeline.test
+    test = pipeline.models.split.test
     plot = pd.DataFrame(
         {
             "actual": pipeline.test_actual_eur(),
