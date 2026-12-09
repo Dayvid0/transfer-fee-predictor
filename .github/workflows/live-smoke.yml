@@ -1,0 +1,49 @@
+name: Live API smoke
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * *"
+permissions:
+  contents: read
+jobs:
+  smoke:
+    name: Live health, search and estimate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Smoke-test the live Render service
+        env:
+          SMOKE_BASE: https://player-value-predictor-api.onrender.com
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+
+          base = os.environ["SMOKE_BASE"]
+
+          def get(path, timeout=120):
+              with urllib.request.urlopen(base + path, timeout=timeout) as r:
+                  return r.status, json.loads(r.read())
+
+          # Render free sleeps when idle: allow up to ~3 minutes for a cold start.
+          deadline = time.time() + 180
+          last_error = None
+          health = None
+          while time.time() < deadline:
+              try:
+                  status, health = get("/health", timeout=30)
+                  if status == 200 and health.get("status") == "ok" and health.get("model_loaded"):
+                      break
+                  last_error = f"health status={status} body={health}"
+              except Exception as exc:  # cold-start connection resets are expected
+                  last_error = str(exc)
+              time.sleep(15)
+          assert health and health.get("status") == "ok", f"/health never became ok: {last_error}"
+          assert health.get("lookup_loaded") is True, health
+          status, search = get("/players/search?q=Haaland&limit=2")
+          assert status == 200 and search.get("total") == 1, search
+          player_id = search["players"][0]["player_id"]
+          status, estimate = get(f"/players/{player_id}/estimate")
+          assert status == 200, estimate
+          assert estimate["prediction"]["estimate_eur"] > 0, estimate
+          print(f"live smoke ok: players={health.get('players')} model={health.get('model', {}).get('version')}")
+          PY
