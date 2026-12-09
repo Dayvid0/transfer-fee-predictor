@@ -1,10 +1,10 @@
 name: Player value CI
 on:
+  # No path filters: branch protection requires both checks on every PR,
+  # so both workflows must always run and report.
   pull_request:
-    paths: ["player-value-predictor/**", ".github/workflows/player-value-ci.yml"]
   push:
     branches: [main]
-    paths: ["player-value-predictor/**", ".github/workflows/player-value-ci.yml"]
   workflow_dispatch:
 permissions:
   contents: read
