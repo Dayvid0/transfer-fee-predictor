@@ -264,3 +264,9 @@ def test_rate_limit_key_falls_back_on_malformed_or_short_chain():
     assert api.rate_limit_key(_fake_request('10.0.0.1', 'not-an-ip, 5.6.7.8'), 0) == '10.0.0.1'
     assert api.rate_limit_key(_fake_request('10.0.0.1', '1.2.3.4'), 1) == '10.0.0.1'
     assert api.rate_limit_key(_fake_request('10.0.0.1'), 0) == '10.0.0.1'
+
+
+def test_root_redirects_to_docs(client):
+    response = client.get('/', follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers['location'] == '/docs'
