@@ -12,8 +12,10 @@ No raw dataset, Groq key or training run is needed. Complete local explanations
 work offline. A configured Groq key enables optional constrained wording;
 deployment is Phase 5.
 
-The default artifacts are in `artifacts/phase2b/`. To select another trusted
+The checked-in `artifacts/release/` bundle loads by default. To select another trusted
 bundle, set `PVP_ARTIFACT_DIR` to its absolute path before starting the service.
+Forwarded-IP rate limiting is off unless `PVP_TRUST_PROXY_HEADERS=true` is set behind
+a configured proxy (see [ADR-0002](adr/0002-opt-in-trusted-proxy-rate-limiting.md)).
 The application reads environment variables directly; it does not automatically
 load `.env`. Frozen dependency versions and source/artifact integrity checks must
 pass. Restart the server after fixing an unavailable bundle; requests never
@@ -172,5 +174,6 @@ exhausted daily provider cap all return HTTP 200 with a complete local fallback
 for otherwise valid predictions. A per-IP request limit instead returns 429.
 
 See [grounded explanations](explanations.md) for the exact privacy, grounding,
-usage-limit and configuration contracts. Live Groq verification is deferred;
+usage-limit and configuration contracts. Live Groq verification is deferred by
+user decision ([ADR-0003](adr/0003-live-groq-faithfulness-deferred.md));
 all automated tests and the current example review use mocks and local fallback.

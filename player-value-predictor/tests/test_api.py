@@ -231,3 +231,36 @@ def test_predictions_remain_stable_under_concurrent_calls(service):
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda _: service.predict(profile).model_dump(), range(12)))
     assert all(result == expected for result in results)
+
+
+def test_default_app_serves_committed_release(monkeypatch):
+    monkeypatch.delenv('PVP_ARTIFACT_DIR', raising=False)
+    monkeypatch.delenv('PVP_TRUST_PROXY_HEADERS', raising=False)
+    with TestClient(make_test_app()) as client:
+        response = client.get('/health')
+    assert response.status_code == 200, response.text
+    assert response.json()['status'] == 'ok'
+
+
+def _fake_request(peer, forwarded=None):
+    from types import SimpleNamespace
+
+    headers = {} if forwarded is None else {'x-forwarded-for': forwarded}
+    return SimpleNamespace(client=SimpleNamespace(host=peer), headers=headers)
+
+
+def test_rate_limit_key_ignores_spoofed_header_when_trust_off():
+    request = _fake_request('10.0.0.1', '1.2.3.4')
+    assert api.rate_limit_key(request, None) == '10.0.0.1'
+
+
+def test_rate_limit_key_uses_trusted_hops_from_right():
+    request = _fake_request('10.0.0.1', '1.2.3.4, 5.6.7.8')
+    assert api.rate_limit_key(request, 0) == '5.6.7.8'
+    assert api.rate_limit_key(request, 1) == '1.2.3.4'
+
+
+def test_rate_limit_key_falls_back_on_malformed_or_short_chain():
+    assert api.rate_limit_key(_fake_request('10.0.0.1', 'not-an-ip, 5.6.7.8'), 0) == '10.0.0.1'
+    assert api.rate_limit_key(_fake_request('10.0.0.1', '1.2.3.4'), 1) == '10.0.0.1'
+    assert api.rate_limit_key(_fake_request('10.0.0.1'), 0) == '10.0.0.1'

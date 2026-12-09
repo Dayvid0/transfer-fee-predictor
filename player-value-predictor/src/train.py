@@ -34,6 +34,10 @@ RECENT_START = "2020-07-01"
 COVERAGE = 0.80
 SEED = 42
 ARTIFACT_DIR = config.ROOT / "artifacts" / "phase2b"
+SOURCE_MODULES = (
+    "train.py", "features.py", "evaluate.py", "baselines.py", "config.py",
+    "api.py", "explain.py", "llm.py", "schemas.py",
+)
 
 
 def candidates():
@@ -298,8 +302,7 @@ def freeze_artifacts(table_path, output, db_path=None, specs=None, progress=prin
         "status": "frozen_before_test", "development_digest": table_digest(development),
         "versions": {name: version(name) for name in ("scikit-learn", "numpy", "pandas", "scipy", "joblib", "duckdb")},
         "python": platform.python_version(),
-        "source_hashes": {name: digest(Path(__file__).parent / name) for name in
-                          ("train.py", "features.py", "evaluate.py", "baselines.py", "config.py")},
+        "source_hashes": {name: digest(Path(__file__).parent / name) for name in SOURCE_MODULES},
         "artifact_hashes": {path.name: digest(path) for path in sorted(output.iterdir()) if path.is_file()},
     })
     # This is written last, so a partial fit cannot unlock test evaluation.
@@ -321,6 +324,13 @@ def load_bundle(output):
     for name, expected in metadata["versions"].items():
         if version(name) != expected:
             raise ValueError(f"Version mismatch for {name}; use the pinned training environment")
+    # Compare major.minor only: patch releases (3.12.3 vs 3.12.16) are interchangeable.
+    def _major_minor(v):
+        parts = str(v).split(".")
+        return tuple(parts[:2])
+
+    if _major_minor(platform.python_version()) != _major_minor(metadata["python"]):
+        raise ValueError("Python version mismatch; use the pinned training environment")
     for name, expected in metadata["source_hashes"].items():
         if digest(Path(__file__).parent / name) != expected:
             raise ValueError(f"Frozen inference/evaluation source changed: {name}")

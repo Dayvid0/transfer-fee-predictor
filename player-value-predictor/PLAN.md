@@ -28,3 +28,6 @@ Rules of work: implement one phase at a time, summarise before each phase, repor
 - DuckDB is used for the 12-month window query because the dataset ships as a DuckDB file.
 - No text RAG in the MVP: the facts are structured numbers.
 - Dataset license: to be recorded in docs/data-findings.md during Phase 0.
+- Frozen release bundle: serving defaults to `artifacts/release/`; all nine training/serving modules plus Python version are hashed (ADR-0001).
+- Rate limiting trusts `X-Forwarded-For` only opt-in (`PVP_TRUST_PROXY_HEADERS`) behind a known proxy (ADR-0002).
+- Live Groq faithfulness eval deferred by user decision; mocked checks only (ADR-0003).

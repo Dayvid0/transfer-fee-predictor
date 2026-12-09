@@ -86,7 +86,7 @@ Visit <http://127.0.0.1:8000/docs> for interactive requests. Endpoints are
 `GET /health`, `POST /predict`, `GET /players/search`, and
 `GET /players/{player_id}/estimate`. The server loads the frozen model and
 historical lookup once at startup, and returns 503 if they are unavailable.
-Set `PVP_ARTIFACT_DIR` to use another trusted artifact directory.
+The checked-in `artifacts/release/` bundle loads by default; set `PVP_ARTIFACT_DIR` to use another trusted artifact directory. Forwarded-IP rate limiting is off unless `PVP_TRUST_PROXY_HEADERS=true` is set behind a configured proxy (see [API documentation](docs/api.md)).
 
 [API documentation](docs/api.md) covers exact inputs, dates, response fields,
 search pagination, examples, and errors. Inputs require at least 450 minutes in
@@ -112,7 +112,8 @@ environment. No names or user text reach the prompt. All provider failures
 return fallback text while preserving the numerical prediction.
 
 This phase was verified with mocked provider responses and local fallback, as
-requested. A live Groq faithfulness/latency check remains deferred until real
+requested. A live Groq faithfulness/latency check remains deferred by user decision
+([ADR-0003](docs/adr/0003-live-groq-faithfulness-deferred.md)) until real
 credentials are configured. This feature does not change model accuracy.
 
 ## Phase 5
