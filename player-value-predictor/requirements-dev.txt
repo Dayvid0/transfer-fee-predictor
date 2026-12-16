@@ -24,7 +24,7 @@ Pygments==2.21.0
 pytest==9.2.0
 python-dateutil==4.0.0
 PyYAML==6.0.3
-ruff==0.17.4
+ruff==0.17.7
 scikit-learn==1.9.1
 scipy==1.18.1
 starlette==1.10.0
